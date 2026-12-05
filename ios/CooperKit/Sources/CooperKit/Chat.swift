@@ -11,6 +11,7 @@ public struct ConversationRow: View {
     }
     public var body: some View {
         HStack {
+            AvatarView(url: c.otherAvatarUrl, name: (c.otherName ?? "").isEmpty ? fallbackName : c.otherName, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\((c.otherName ?? "").isEmpty ? fallbackName : c.otherName!) · \(c.shortCode ?? "")").font(.headline)
                 Text(c.lastMessage.map { ($0.mine == true ? "You: " : "") + $0.body } ?? "No messages yet")
@@ -39,10 +40,15 @@ public struct ChatView: View {
     @Binding var draft: String
     let sending: Bool
     let error: String?
+    let otherAvatarUrl: String?
+    let otherName: String?
     let onSend: () -> Void
 
     public init(title: String, subtitle: String?, messages: [ChatMessage], open: Bool, loaded: Bool, emptyText: String,
-                draft: Binding<String>, sending: Bool, error: String?, onSend: @escaping () -> Void) {
+                draft: Binding<String>, sending: Bool, error: String?, otherAvatarUrl: String? = nil, otherName: String? = nil,
+                onSend: @escaping () -> Void) {
+        self.otherAvatarUrl = otherAvatarUrl
+        self.otherName = otherName
         self.title = title
         self.subtitle = subtitle
         self.messages = messages
@@ -93,8 +99,10 @@ public struct ChatView: View {
 
     private func bubble(_ m: ChatMessage) -> some View {
         let mine = m.mine == true
-        return HStack {
+        return HStack(alignment: .bottom, spacing: 6) {
             if mine { Spacer(minLength: 50) }
+            // The other person's picture (or initials) next to their messages.
+            if !mine { AvatarView(url: otherAvatarUrl, name: otherName, size: 28) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(m.body).foregroundColor(mine ? .white : .primary)
                 Text(PomTime.formatTime(m.createdAt)).font(.caption2).foregroundColor(mine ? .white.opacity(0.8) : .secondary)

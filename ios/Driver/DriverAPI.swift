@@ -7,6 +7,9 @@ struct DriverAPI {
 
     func me() async throws -> DriverProfile { try await api.get("driver/me") }
     func updateMe(name: String) async throws -> DriverProfile { try await api.patch("driver/me", UpdateProfileRequest(name: name)) }
+    /// Profile picture (JPEG); returns the new link.
+    func setAvatar(_ jpeg: Data) async throws -> String? { try await api.uploadAvatar(path: "driver/me/avatar", jpeg: jpeg) }
+    func removeAvatar() async throws { try await api.delete("driver/me/avatar") }
     func config() async throws -> DriverConfig { try await api.get("driver/config") }
 
     func submitDocument(type: String, fileKey: String) async throws { try await api.call("POST", "driver/documents", SubmitDocumentRequest(type: type, fileKey: fileKey)) }

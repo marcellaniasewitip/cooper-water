@@ -190,6 +190,8 @@ model User {
    * Optional, for emailed delivery receipts.
    */
   email           String?
+  /** Profile picture (S3 key), shown instead of the initials. */
+  avatarKey       String?    @map("avatar_key")
   role            UserRole
   status          UserStatus @default(active)
   phoneVerifiedAt DateTime?  @map("phone_verified_at")

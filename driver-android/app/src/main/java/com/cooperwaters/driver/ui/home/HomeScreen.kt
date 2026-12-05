@@ -401,9 +401,7 @@ private fun DrawerContent(
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Column(Modifier.fillMaxWidth().clickable { close(actions.onProfile) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                    Icon(CwIcons.WaterDrop, contentDescription = null, tint = CwBrandBlue, modifier = Modifier.size(40.dp))
-                }
+                com.cooperwaters.core.android.ui.Avatar(profile?.avatarUrl, profile?.name, size = 64.dp, background = Color.White, contentColor = CwBrandBlue)
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.menu_profile), tint = onBrand)
             }

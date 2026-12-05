@@ -1,16 +1,17 @@
 import { Order, OrderEvent, Package } from '@prisma/client';
 import { TRACKABLE_STATUSES } from './state-machine';
+import { avatarPath } from '../users/avatar';
 
 type WithRelations = Order & {
   package?: Package | null;
-  driver?: ({ user?: { name: string | null; phone: string } | null; trucks?: { plate: string; capacityLitres: number }[] } & {
+  driver?: ({ user?: { id?: string; name: string | null; phone: string; avatarKey?: string | null } | null; trucks?: { plate: string; capacityLitres: number }[] } & {
     id: string;
     currentLat: number | null;
     currentLng: number | null;
     ratingAvg: number;
     lastSeenAt: Date | null;
   }) | null;
-  customer?: { id: string; name: string | null; phone: string; email?: string | null } | null;
+  customer?: { id: string; name: string | null; phone: string; email?: string | null; avatarKey?: string | null } | null;
   signature?: { signedByName: string; signedAt: Date } | null;
   events?: OrderEvent[];
 };
@@ -68,6 +69,7 @@ export function customerOrderView(o: WithRelations) {
       o.driver && o.driverId
         ? {
             name: o.driver.user?.name ?? 'Driver',
+            avatarUrl: o.driver.user?.id ? avatarPath({ id: o.driver.user.id, avatarKey: o.driver.user.avatarKey }) : null,
             phone: trackable ? o.driver.user?.phone : undefined,
             ratingAvg: o.driver.ratingAvg,
             truck: o.driver.trucks?.[0] ? { plate: o.driver.trucks[0].plate, capacityLitres: o.driver.trucks[0].capacityLitres } : null,
@@ -87,7 +89,7 @@ export function driverOrderView(o: WithRelations) {
     ...base(o),
     commissionToea: o.commissionToea,
     earningsToea: o.priceToea - o.commissionToea,
-    customer: o.customer ? { name: o.customer.name ?? 'Customer', phone: active ? o.customer.phone : undefined, email: o.customer.email ?? null } : null,
+    customer: o.customer ? { name: o.customer.name ?? 'Customer', avatarUrl: avatarPath(o.customer), phone: active ? o.customer.phone : undefined, email: o.customer.email ?? null } : null,
   };
 }
 
@@ -105,12 +107,13 @@ export function adminOrderView(o: WithRelations) {
     requestedFrom: o.requestLat !== null && o.requestLng !== null ? { lat: o.requestLat, lng: o.requestLng, accuracyM: o.requestAccuracyM } : null,
     statusBeforeDispute: o.statusBeforeDispute,
     proofPhotoKey: o.proofPhotoKey,
-    customer: o.customer ? { id: o.customer.id, name: o.customer.name, phone: o.customer.phone } : { id: o.customerId },
+    customer: o.customer ? { id: o.customer.id, name: o.customer.name, phone: o.customer.phone, avatarUrl: avatarPath(o.customer) } : { id: o.customerId },
     driver: o.driver
       ? {
           id: o.driver.id,
           name: o.driver.user?.name,
           phone: o.driver.user?.phone,
+          avatarUrl: o.driver.user?.id ? avatarPath({ id: o.driver.user.id, avatarKey: o.driver.user.avatarKey }) : null,
           plate: o.driver.trucks?.[0]?.plate,
           location: o.driver.currentLat !== null ? { lat: o.driver.currentLat, lng: o.driver.currentLng, at: o.driver.lastSeenAt } : null,
         }
@@ -129,7 +132,7 @@ export function adminOrderView(o: WithRelations) {
 
 export const ORDER_INCLUDE = {
   package: true,
-  customer: { select: { id: true, name: true, phone: true, email: true } },
+  customer: { select: { id: true, name: true, phone: true, email: true, avatarKey: true } },
   signature: { select: { signedByName: true, signedAt: true } },
-  driver: { include: { user: { select: { name: true, phone: true } }, trucks: { where: { active: true, deletedAt: null }, take: 1 } } },
+  driver: { include: { user: { select: { id: true, name: true, phone: true, avatarKey: true } }, trucks: { where: { active: true, deletedAt: null }, take: 1 } } },
 } as const;

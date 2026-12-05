@@ -154,6 +154,8 @@ fun JobScreen(orderId: String, onBack: () -> Unit, onReportIssue: () -> Unit, on
                         }
                         order.customer?.let { cust ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                com.cooperwaters.core.android.ui.Avatar(cust.avatarUrl, cust.name, size = 36.dp)
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
                                 Text(cust.name, modifier = Modifier.weight(1f))
                                 cust.phone?.let { phone ->
                                     IconButton(onClick = { Intents.dial(context, phone) }) {

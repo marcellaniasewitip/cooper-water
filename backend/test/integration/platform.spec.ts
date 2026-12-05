@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { StorageService } from '../../src/storage/storage.service';
 import { authenticator } from 'otplib';
 import { Harness, startApp, resetDb, approvedDriver, customer, idem, adminLogin, nextPhone, otpLogin, DEPOT, CUSTOMER_POINT, ADMIN_PASSWORD } from './harness';
@@ -202,6 +203,55 @@ describe('auth, RBAC, onboarding, notifications, reports (integration)', () => {
     await h.http().post(`/api/v1/admin/customers/${c.userId}/suspend`).set(bearer(admin)).send().expect(200);
     expect((await h.http().get('/api/v1/customer/me').set(bearer(c.token))).status).toBe(403);
     expect((await h.http().post('/api/v1/auth/refresh').send({ refreshToken: c.refreshToken })).status).toBe(401);
+  });
+
+  it('profile pictures: customers and drivers upload one; it replaces the initials everywhere', async () => {
+    const storage = h.app.get(StorageService);
+    const send = jest.spyOn((storage as any).s3, 'send').mockResolvedValue({} as never);
+    try {
+      const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6]);
+      const c = await otpLogin(h, nextPhone('7'), 'customer', 'Mary Aiwa');
+      expect((await h.http().get('/api/v1/customer/me').set(bearer(c.token)).expect(200)).body.avatarUrl).toBeNull();
+      const up = await h.http().put('/api/v1/customer/me/avatar').set(bearer(c.token)).set('Content-Type', 'image/jpeg').send(jpeg).expect(200);
+      expect(up.body.avatarUrl).toMatch(new RegExp(`^/api/v1/avatars/${c.userId}\\?v=[0-9a-f]{10}$`));
+      const put = send.mock.calls.at(-1)![0] as any;
+      expect(put.input.Key).toMatch(new RegExp(`^avatars/${c.userId}/.+\\.jpg$`));
+      expect((await h.http().get('/api/v1/customer/me').set(bearer(c.token)).expect(200)).body.avatarUrl).toBe(up.body.avatarUrl);
+
+      // Anyone with the link gets redirected to the picture (no sign-in, so apps can load it as an image).
+      const r = await h.http().get(up.body.avatarUrl).expect(302);
+      expect(r.headers.location).toContain('avatars');
+      await h.http().get(`/api/v1/avatars/${randomUUID()}`).expect(404);
+
+      // Not a picture / too big / not signed in.
+      expect((await h.http().put('/api/v1/customer/me/avatar').set(bearer(c.token)).set('Content-Type', 'image/png').send(jpeg)).status).toBe(422);
+      expect((await h.http().put('/api/v1/customer/me/avatar').set(bearer(c.token)).set('Content-Type', 'text/plain').send('hi')).status).toBe(422);
+      expect((await h.http().put('/api/v1/customer/me/avatar').set('Content-Type', 'image/jpeg').send(jpeg)).status).toBe(401);
+
+      // Drivers too; and each side sees the other's picture on the order and in chat.
+      const d = await approvedDriver(h);
+      const dUp = await h.http().put('/api/v1/driver/me/avatar').set(bearer(d.token)).set('Content-Type', 'image/jpeg').send(jpeg).expect(200);
+      expect((await h.http().get('/api/v1/driver/me').set(bearer(d.token)).expect(200)).body.avatarUrl).toBe(dUp.body.avatarUrl);
+      const pkg = await h.prisma.package.findFirstOrThrow();
+      const o = await h.http().post('/api/v1/customer/orders').set(bearer(c.token)).set('Idempotency-Key', randomUUID())
+        .send({ packageId: pkg.id, quantity: 1, paymentMethod: 'cod', location: { lat: -9.4475, lng: 147.185, address: 'Boroko' } }).expect(201);
+      await h.http().post(`/api/v1/driver/orders/${o.body.order.id}/accept`).set(bearer(d.token)).set('Idempotency-Key', randomUUID()).send().expect(200);
+      const mine = await h.http().get(`/api/v1/customer/orders/${o.body.order.id}`).set(bearer(c.token)).expect(200);
+      expect(mine.body.driver.avatarUrl).toBe(dUp.body.avatarUrl);
+      const job = await h.http().get(`/api/v1/driver/orders/${o.body.order.id}`).set(bearer(d.token)).expect(200);
+      expect(job.body.customer.avatarUrl).toBe(up.body.avatarUrl);
+      const chats = await h.http().get('/api/v1/customer/chats').set(bearer(c.token)).expect(200);
+      expect(chats.body[0].otherAvatarUrl).toBe(dUp.body.avatarUrl);
+      const thread = await h.http().get(`/api/v1/driver/orders/${o.body.order.id}/messages`).set(bearer(d.token)).expect(200);
+      expect(thread.body.otherAvatarUrl).toBe(up.body.avatarUrl);
+
+      // Remove: back to the initials.
+      await h.http().delete('/api/v1/customer/me/avatar').set(bearer(c.token)).expect(200);
+      expect((await h.http().get('/api/v1/customer/me').set(bearer(c.token)).expect(200)).body.avatarUrl).toBeNull();
+      await h.http().get(up.body.avatarUrl).expect(404);
+    } finally {
+      send.mockRestore();
+    }
   });
 
   it('direct upload fallback stores the file server-side and its key can be submitted', async () => {

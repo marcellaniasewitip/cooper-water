@@ -142,6 +142,8 @@ public struct DriverLocation: Codable, Hashable {
 }
 public struct OrderDriver: Codable, Hashable {
     public let name: String?
+    /// Profile picture link (shown instead of the initials).
+    public var avatarUrl: String?
     public let phone: String?
     public let ratingAvg: Double?
     public let truck: TruckRef?
@@ -149,6 +151,7 @@ public struct OrderDriver: Codable, Hashable {
 }
 public struct OrderCustomer: Codable, Hashable {
     public let name: String?
+    public var avatarUrl: String?
     public let phone: String?
     /// On file for emailed receipts (driver view).
     public let email: String?
@@ -216,6 +219,8 @@ public struct CustomerProfile: Decodable {
     public let phone: String
     public let name: String?
     public let email: String?
+    /// Profile picture link, or nil for the initials.
+    public let avatarUrl: String?
 }
 
 public struct CustomerConfig: Decodable {
@@ -450,6 +455,7 @@ public struct ChatConversation: Decodable, Identifiable, Hashable {
     public let orderId: String
     public let shortCode: String?
     public let otherName: String?
+    public let otherAvatarUrl: String?
     public let open: Bool?
     public let lastMessage: ChatLastMessage?
     public let unread: Int?
@@ -459,6 +465,7 @@ public struct ChatThread: Decodable {
     public let orderId: String
     public let shortCode: String?
     public let otherName: String?
+    public let otherAvatarUrl: String?
     public let open: Bool?
     public let messages: [ChatMessage]?
 }
@@ -503,6 +510,8 @@ public struct DriverProfile: Decodable {
     public let id: String
     public let name: String?
     public let phone: String?
+    /// Profile picture link, or nil for the initials.
+    public let avatarUrl: String?
     /** pending_docs | pending_approval | approved | rejected | suspended */
     public let status: String
     public let rejectReason: String?
@@ -655,4 +664,9 @@ public struct WalletUpdate: Decodable, Hashable {
     public let balanceToea: Int64
     public let minBalanceToea: Int64?
     public let blocked: Bool?
+}
+
+/// Result of uploading or removing a profile picture.
+public struct AvatarResult: Decodable {
+    public let avatarUrl: String?
 }

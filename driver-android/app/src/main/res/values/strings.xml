@@ -385,4 +385,7 @@
     <string name="receipt_send">Send receipt</string>
     <string name="receipt_sent">Receipt sent to %1$s</string>
     <string name="receipt_last_sent">Last sent to %1$s at %2$s</string>
+    <string name="profile_photo_add">Add photo</string>
+    <string name="profile_photo_change">Change photo</string>
+    <string name="profile_photo_remove">Remove</string>
 </resources>

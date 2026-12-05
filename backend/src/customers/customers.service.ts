@@ -1,3 +1,4 @@
+import { avatarPath } from '../users/avatar';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,7 +25,7 @@ export class CustomersService {
 
   async me(userId: string) {
     const u = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    return { id: u.id, phone: u.phone, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt };
+    return { id: u.id, phone: u.phone, name: u.name, email: u.email, avatarUrl: avatarPath(u), role: u.role, createdAt: u.createdAt };
   }
 
   /** `email`: undefined = unchanged, '' = remove, otherwise saved (used to prefill emailed receipts). */
@@ -32,7 +33,7 @@ export class CustomersService {
     const data: { name: string; email?: string | null } = { name: name.trim() };
     if (email !== undefined && email !== null) data.email = email.trim() ? email.trim().toLowerCase() : null;
     const u = await this.prisma.user.update({ where: { id: userId }, data });
-    return { id: u.id, phone: u.phone, name: u.name, email: u.email, role: u.role };
+    return { id: u.id, phone: u.phone, name: u.name, email: u.email, avatarUrl: avatarPath(u), role: u.role };
   }
 
   async saveEmail(userId: string, email: string) {
@@ -97,6 +98,7 @@ export class CustomersService {
       id: u.id,
       phone: u.phone,
       name: u.name,
+      avatarUrl: avatarPath(u),
       status: u.status,
       createdAt: u.createdAt,
       phoneVerifiedAt: u.phoneVerifiedAt,

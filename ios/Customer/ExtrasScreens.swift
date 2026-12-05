@@ -453,6 +453,8 @@ struct ChatThreadScreen: View {
             draft: $draft,
             sending: sending,
             error: error,
+            otherAvatarUrl: thread?.otherAvatarUrl,
+            otherName: thread?.otherName,
             onSend: send
         )
         .onAppear {

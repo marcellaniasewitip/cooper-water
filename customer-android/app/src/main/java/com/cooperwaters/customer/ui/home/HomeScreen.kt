@@ -53,6 +53,9 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -360,15 +363,19 @@ private fun DrawerContent(
     onChats: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    val user = appContainer().tokenStore.user()
+    val container = appContainer()
+    val user = container.tokenStore.user()
+    // Profile picture for the menu header (initials until it loads, or if there is none).
+    var avatarUrl by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        avatarUrl = (com.cooperwaters.core.net.apiCall { container.api.customerApi.me() } as? com.cooperwaters.core.net.ApiResult.Success)?.value?.avatarUrl
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onProfile).statusBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(64.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = CwBrandBlue, modifier = Modifier.size(40.dp))
-            }
+            com.cooperwaters.core.android.ui.Avatar(avatarUrl, user?.name, size = 64.dp, background = Color.White, contentColor = CwBrandBlue)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(user?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.profile_title), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -31,6 +31,7 @@ export function configureApp(app: INestApplication): void {
   (app as NestExpressApplication).set?.('trust proxy', 1);
   (app as NestExpressApplication).useBodyParser?.('json', { limit: '1mb' });
   // Raw file bytes for the direct-upload fallback (the JSON parser ignores these content types).
+  app.use(['/api/v1/customer/me/avatar', '/api/v1/driver/me/avatar'], raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '6mb' }));
   app.use('/api/v1/driver/uploads/direct', raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '10mb' }));
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: false } }));
   app.useGlobalFilters(new AllExceptionsFilter());

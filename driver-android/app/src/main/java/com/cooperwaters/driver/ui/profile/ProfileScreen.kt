@@ -1,5 +1,15 @@
 package com.cooperwaters.driver.ui.profile
 
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import com.cooperwaters.core.android.ui.rememberProfilePhotoPicker
+import com.cooperwaters.core.android.ui.Avatar
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,8 +72,21 @@ fun ProfileScreen(onboarding: Boolean, onDone: () -> Unit, bottomBar: (@Composab
     var error by remember { mutableStateOf<UiText?>(null) }
     var saved by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val profile = container.state.profile.value
+    val profile by container.state.profile.collectAsStateWithLifecycle()
+    var avatarBusy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { container.state.refreshProfile() }
+    fun avatarCall(call: suspend () -> com.cooperwaters.core.net.AvatarResult) {
+        avatarBusy = true
+        error = null
+        scope.launch {
+            when (val r = apiCall { call() }) {
+                is ApiResult.Success -> container.state.refreshProfile()
+                is ApiResult.Failure -> error = r.error.toUiText()
+            }
+            avatarBusy = false
+        }
+    }
+    val pickPhoto = rememberProfilePhotoPicker { jpeg -> avatarCall { container.api.driverApi.setAvatar(jpeg.toRequestBody("image/jpeg".toMediaType())) } }
 
     ScreenScaffold(
         title = stringResource(R.string.profile_title),
@@ -77,10 +100,14 @@ fun ProfileScreen(onboarding: Boolean, onDone: () -> Unit, bottomBar: (@Composab
             if (onboarding) Text(stringResource(R.string.profile_welcome_body), style = MaterialTheme.typography.bodyLarge)
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(initials(name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Avatar(
+                            profile?.avatarUrl,
+                            name,
+                            size = 72.dp,
+                            modifier = Modifier.clickable(enabled = !avatarBusy, onClick = pickPhoto).testTag("profile-avatar"),
+                        )
+                        if (avatarBusy) CircularProgressIndicator(Modifier.size(72.dp))
                     }
                     Spacer(Modifier.width(16.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -89,6 +116,21 @@ fun ProfileScreen(onboarding: Boolean, onDone: () -> Unit, bottomBar: (@Composab
                             Icon(Icons.Filled.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(user?.phone.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row {
+                            TextButton(onClick = pickPhoto, enabled = !avatarBusy, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                                Text(stringResource(if (profile?.avatarUrl == null) R.string.profile_photo_add else R.string.profile_photo_change))
+                            }
+                            if (profile?.avatarUrl != null) {
+                                Spacer(Modifier.width(12.dp))
+                                TextButton(
+                                    onClick = { avatarCall { container.api.driverApi.removeAvatar() } },
+                                    enabled = !avatarBusy,
+                                    contentPadding = PaddingValues(horizontal = 0.dp),
+                                ) {
+                                    Text(stringResource(R.string.profile_photo_remove), color = MaterialTheme.colorScheme.error)
+                                }
+                            }
                         }
                         profile?.takeIf { it.ratingCount > 0 }?.let {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,5 +194,3 @@ fun ProfileScreen(onboarding: Boolean, onDone: () -> Unit, bottomBar: (@Composab
     }
 }
 
-private fun initials(name: String): String =
-    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }

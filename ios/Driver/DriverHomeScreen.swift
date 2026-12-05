@@ -183,8 +183,7 @@ struct DriverSideMenu: View {
                 Button { go(.profile) } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Image(systemName: "drop.fill").font(.system(size: 36)).foregroundColor(.cwBlue)
-                                .frame(width: 64, height: 64).background(RoundedRectangle(cornerRadius: 8).fill(Color.white))
+                            AvatarView(url: state.profile?.avatarUrl, name: state.profile?.name, size: 64, background: .white, foreground: .cwBlue)
                             Spacer()
                             Image(systemName: "chevron.right").foregroundColor(.white)
                         }

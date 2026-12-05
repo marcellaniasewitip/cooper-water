@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { AvatarService } from '../users/avatar.service';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserPrincipal } from '../auth/auth.types';
 import { Idempotent, IdempotencyKey } from '../common/idempotency';
@@ -34,6 +35,7 @@ export class DriverController {
     private readonly orders: OrdersService,
     private readonly wallet: WalletService,
     private readonly payments: PaymentsService,
+    private readonly avatars: AvatarService,
     private readonly catalogue: CatalogueService,
     private readonly disputes: DisputesService,
     private readonly customers: CustomersService,
@@ -53,6 +55,20 @@ export class DriverController {
   @Get('me')
   async me(@CurrentUser() u: UserPrincipal) {
     return this.drivers.profile(await this.driverId(u));
+  }
+
+  /** Profile picture: send the image bytes as the body (Content-Type image/jpeg, png or webp, max 5 MB). */
+  @Put('me/avatar')
+  @ApiConsumes('image/jpeg', 'image/png', 'image/webp')
+  async setAvatar(@CurrentUser() u: UserPrincipal, @Req() req: Request) {
+    await this.driverId(u);
+    return this.avatars.set(u.id, String(req.headers['content-type'] ?? ''), Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+  }
+
+  @Delete('me/avatar')
+  async removeAvatar(@CurrentUser() u: UserPrincipal) {
+    await this.driverId(u);
+    return this.avatars.remove(u.id);
   }
 
   @Patch('me')

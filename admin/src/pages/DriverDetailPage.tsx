@@ -10,6 +10,7 @@ import { InfoGrid } from '@/components/InfoGrid';
 import { LedgerTable, WalletAdjustModal } from '@/components/Ledger';
 import { Money } from '@/components/Money';
 import { PageHeader } from '@/components/PageHeader';
+import { UserAvatar } from '@/components/UserAvatar';
 import { Empty, QueryState } from '@/components/QueryState';
 import { OrderStatusBadge, StatusBadge } from '@/components/StatusBadge';
 import { fmt, label, m } from '@/i18n';
@@ -126,6 +127,7 @@ export default function DriverDetailPage() {
           <PageHeader
             title={
               <Group gap="sm">
+                <UserAvatar url={d.avatarUrl} name={d.name ?? d.phone} size={44} />
                 {d.name ?? d.phone}
                 <StatusBadge value={d.status} labels={m.enums.driverStatus} />
                 <Badge variant="dot" color={d.online ? 'teal' : 'gray'}>

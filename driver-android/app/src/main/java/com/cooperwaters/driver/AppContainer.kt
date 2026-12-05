@@ -59,6 +59,11 @@ class AppContainer(private val context: Context) {
         onSessionExpired = { onSessionEnded() },
     )
 
+    init {
+        // Profile pictures load from the API host (the avatar link redirects to the stored image).
+        com.cooperwaters.core.android.ui.AvatarLoader.init(baseUrl, api.plainHttp)
+    }
+
     val connectivity: ConnectivityMonitor = AndroidConnectivityMonitor(context)
     val queue = IdempotentRequestQueue(FilePendingActionStore(File(context.filesDir, "pending_actions.json")))
     val cache = JsonCache(File(context.filesDir, "cache"))

@@ -104,6 +104,8 @@ private fun ConversationRow(c: ChatConversation, onClick: () -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.cooperwaters.core.android.ui.Avatar(c.otherAvatarUrl, c.otherName.ifBlank { null }, size = 44.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(R.string.chats_row_title, c.otherName.ifBlank { stringResource(R.string.chats_customer) }, c.shortCode),

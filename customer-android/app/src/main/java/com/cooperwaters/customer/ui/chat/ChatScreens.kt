@@ -132,6 +132,8 @@ private fun ConversationRow(c: ChatConversation, onClick: () -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.cooperwaters.core.android.ui.Avatar(c.otherAvatarUrl, c.otherName.ifBlank { null }, size = 44.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(R.string.chat_row_title, c.otherName.ifBlank { stringResource(R.string.chat_driver) }, c.shortCode),
@@ -170,6 +172,7 @@ data class ChatThreadUi(
     val loaded: Boolean = false,
     val shortCode: String = "",
     val otherName: String = "",
+    val otherAvatarUrl: String? = null,
     val open: Boolean = true,
     val messages: List<ChatMessage> = emptyList(),
     val draft: String = "",
@@ -202,6 +205,7 @@ class ChatThreadViewModel(
                         loaded = true,
                         shortCode = r.value.shortCode,
                         otherName = r.value.otherName,
+                        otherAvatarUrl = r.value.otherAvatarUrl,
                         open = r.value.open,
                         messages = r.value.messages,
                     )
@@ -262,7 +266,7 @@ fun ChatThreadScreen(orderId: String, onBack: () -> Unit) {
             if (!ui.loading && ui.messages.isEmpty()) {
                 item { Text(stringResource(R.string.chat_empty, ui.otherName.ifBlank { stringResource(R.string.chat_driver) }), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            items(ui.messages, key = { it.id }) { m -> Bubble(m) }
+            items(ui.messages, key = { it.id }) { m -> Bubble(m, ui.otherAvatarUrl, ui.otherName) }
         }
         if (ui.loaded && !ui.open) {
             Text(
@@ -289,9 +293,14 @@ fun ChatThreadScreen(orderId: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Bubble(m: ChatMessage) {
+private fun Bubble(m: ChatMessage, otherAvatarUrl: String?, otherName: String) {
     val c = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
+        // The driver's picture (or initials) next to their messages.
+        if (!m.mine) {
+            com.cooperwaters.core.android.ui.Avatar(otherAvatarUrl, otherName.ifBlank { null }, size = 28.dp)
+            Spacer(Modifier.width(6.dp))
+        }
         Column(
             Modifier
                 .widthIn(max = 300.dp)

@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { AvatarService } from '../users/avatar.service';
+import { Request } from 'express';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserPrincipal } from '../auth/auth.types';
 import { Idempotent, IdempotencyKey } from '../common/idempotency';
@@ -40,6 +42,7 @@ export class CustomerController {
     private readonly wallet: WalletService,
     private readonly promos: PromosService,
     private readonly companies: CompaniesService,
+    private readonly avatars: AvatarService,
     private readonly referrals: ReferralsService,
     private readonly chat: ChatService,
     private readonly notifications: NotificationsService,
@@ -52,6 +55,18 @@ export class CustomerController {
   @Get('me')
   me(@CurrentUser() u: UserPrincipal) {
     return this.customers.me(u.id);
+  }
+
+  /** Profile picture: send the image bytes as the body (Content-Type image/jpeg, png or webp, max 5 MB). */
+  @Put('me/avatar')
+  @ApiConsumes('image/jpeg', 'image/png', 'image/webp')
+  setAvatar(@CurrentUser() u: UserPrincipal, @Req() req: Request) {
+    return this.avatars.set(u.id, String(req.headers['content-type'] ?? ''), Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+  }
+
+  @Delete('me/avatar')
+  removeAvatar(@CurrentUser() u: UserPrincipal) {
+    return this.avatars.remove(u.id);
   }
 
   @Patch('me')

@@ -17,6 +17,29 @@
         ]
       }
     },
+    "/api/v1/avatars/{userId}": {
+      "get": {
+        "operationId": "AvatarsController_get",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "avatars"
+        ]
+      }
+    },
     "/api/v1/customer/me": {
       "get": {
         "operationId": "CustomerController_me",
@@ -48,6 +71,44 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "customer"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/customer/me/avatar": {
+      "put": {
+        "operationId": "CustomerController_setAvatar",
+        "summary": "",
+        "description": "Profile picture: send the image bytes as the body (Content-Type image/jpeg, png or webp, max 5 MB).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "customer"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "CustomerController_removeAvatar",
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -987,6 +1048,44 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "driver"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/driver/me/avatar": {
+      "put": {
+        "operationId": "DriverController_setAvatar",
+        "summary": "",
+        "description": "Profile picture: send the image bytes as the body (Content-Type image/jpeg, png or webp, max 5 MB).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "driver"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "DriverController_removeAvatar",
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
