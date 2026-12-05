@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     api(libs.androidx.lifecycle.viewmodel.compose)
     api(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.activity.compose)
 
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)

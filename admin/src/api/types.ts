@@ -276,6 +276,8 @@ export interface DriverDetail {
   userId: string;
   name: string | null;
   phone: string;
+  /** Profile picture link (path on the API host), or null. */
+  avatarUrl?: string | null;
   accountStatus: 'active' | 'suspended';
   status: DriverStatus;
   rejectReason: string | null;
@@ -351,6 +353,8 @@ export interface CustomerDetail {
   id: string;
   phone: string;
   name: string | null;
+  /** Profile picture link (path on the API host), or null. */
+  avatarUrl?: string | null;
   status: 'active' | 'suspended';
   createdAt: ISO;
   phoneVerifiedAt: ISO | null;

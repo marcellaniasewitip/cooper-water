@@ -59,6 +59,8 @@ struct DriverChatScreen: View {
             draft: $draft,
             sending: sending,
             error: error,
+            otherAvatarUrl: thread?.otherAvatarUrl,
+            otherName: thread?.otherName,
             onSend: send
         )
         .onAppear {
@@ -143,9 +145,30 @@ struct DriverProfileScreen: View {
     @State private var name = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var avatarBusy = false
 
     var body: some View {
         Form {
+            Section {
+                HStack(spacing: 16) {
+                    ZStack {
+                        AvatarView(url: state.profile?.avatarUrl, name: name.isEmpty ? state.profile?.name : name, size: 72)
+                        if avatarBusy { ProgressView() }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ProfilePhotoPicker(onPicked: uploadAvatar) {
+                            Text(state.profile?.avatarUrl == nil ? "Add photo" : "Change photo")
+                        }
+                        .disabled(avatarBusy)
+                        if state.profile?.avatarUrl != nil {
+                            Button("Remove photo", role: .destructive) { removeAvatar() }
+                                .buttonStyle(.borderless)
+                                .disabled(avatarBusy)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
             Section {
                 TextField("Your full name", text: $name).textContentType(.name)
                 LabelValue("Phone", session.user?.phone ?? state.profile?.phone ?? "")
@@ -163,6 +186,34 @@ struct DriverProfileScreen: View {
         }
         .cwTitle(onboarding ? "Welcome" : "Profile")
         .onAppear { if name.isEmpty { name = state.profile?.name ?? session.user?.name ?? "" } }
+    }
+
+    private func uploadAvatar(_ jpeg: Data) {
+        avatarBusy = true
+        error = nil
+        Task {
+            do {
+                _ = try await state.api.setAvatar(jpeg)
+                state.setProfile(try await state.api.me())
+            } catch {
+                self.error = error.localizedDescription
+            }
+            avatarBusy = false
+        }
+    }
+
+    private func removeAvatar() {
+        avatarBusy = true
+        error = nil
+        Task {
+            do {
+                try await state.api.removeAvatar()
+                state.setProfile(try await state.api.me())
+            } catch {
+                self.error = error.localizedDescription
+            }
+            avatarBusy = false
+        }
     }
 
     private func save() {

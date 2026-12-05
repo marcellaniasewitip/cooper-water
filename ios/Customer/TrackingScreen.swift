@@ -103,6 +103,7 @@ struct TrackingScreen: View {
     private func driverCard(_ d: OrderDriver, name: String) -> some View {
         CardBox {
             HStack {
+                AvatarView(url: d.avatarUrl, name: name, size: 48)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name).font(.headline)
                     if let p = d.truck?.plate, !p.isEmpty { Text("Truck \(p)").font(.caption) }

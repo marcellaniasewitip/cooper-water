@@ -98,6 +98,8 @@ fun TrackingScreen(orderId: String, onBack: () -> Unit, onPay: () -> Unit, onRat
                 order.driver?.let { d ->
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            com.cooperwaters.core.android.ui.Avatar(d.avatarUrl, d.name, size = 48.dp)
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(d.name, style = MaterialTheme.typography.titleMedium)
                                 d.truck?.let { t -> Text(stringResource(R.string.tracking_truck, t.plate), style = MaterialTheme.typography.bodySmall) }

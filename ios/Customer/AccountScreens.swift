@@ -89,9 +89,31 @@ struct ProfileScreen: View {
     @State private var email = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var avatarUrl: String?
+    @State private var avatarBusy = false
 
     var body: some View {
         Form {
+            Section {
+                HStack(spacing: 16) {
+                    ZStack {
+                        AvatarView(url: avatarUrl, name: name.isEmpty ? session.user?.name : name, size: 72)
+                        if avatarBusy { ProgressView() }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ProfilePhotoPicker(onPicked: uploadAvatar) {
+                            Text(avatarUrl == nil ? "Add photo" : "Change photo")
+                        }
+                        .disabled(avatarBusy)
+                        if avatarUrl != nil {
+                            Button("Remove photo", role: .destructive) { removeAvatar() }
+                                .buttonStyle(.borderless)
+                                .disabled(avatarBusy)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
             Section(footer: Text(onboarding ? "Drivers see this name when they deliver to you." : "")) {
                 TextField("Your name", text: $name).textContentType(.name)
                 LabelValue("Phone", session.user?.phone ?? "")
@@ -119,7 +141,33 @@ struct ProfileScreen: View {
         .cwTitle(onboarding ? "Welcome" : "Profile")
         .onAppear { if name.isEmpty { name = session.user?.name ?? "" } }
         .task {
-            if !onboarding, email.isEmpty, let me = try? await session.customer.me() { email = me.email ?? "" }
+            if let me = try? await session.customer.me() {
+                avatarUrl = me.avatarUrl
+                if !onboarding, email.isEmpty { email = me.email ?? "" }
+            }
+        }
+    }
+
+    private func uploadAvatar(_ jpeg: Data) {
+        avatarBusy = true
+        error = nil
+        Task {
+            do { avatarUrl = try await session.customer.setAvatar(jpeg) } catch { self.error = error.localizedDescription }
+            avatarBusy = false
+        }
+    }
+
+    private func removeAvatar() {
+        avatarBusy = true
+        error = nil
+        Task {
+            do {
+                try await session.customer.removeAvatar()
+                avatarUrl = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+            avatarBusy = false
         }
     }
 

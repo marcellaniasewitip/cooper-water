@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -64,7 +65,7 @@ fun ChatScreen(orderId: String, onBack: () -> Unit) {
             if (!ui.loading && ui.messages.isEmpty()) {
                 item { Text(stringResource(R.string.chat_empty, ui.otherName), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            items(ui.messages, key = { it.id }) { m -> Bubble(m) }
+            items(ui.messages, key = { it.id }) { m -> Bubble(m, ui.otherAvatarUrl, ui.otherName) }
         }
         if (ui.loaded && !ui.open) {
             Text(
@@ -91,9 +92,14 @@ fun ChatScreen(orderId: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Bubble(m: ChatMessage) {
+private fun Bubble(m: ChatMessage, otherAvatarUrl: String?, otherName: String) {
     val c = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
+        // The other person's picture (or initials) next to their messages.
+        if (!m.mine) {
+            com.cooperwaters.core.android.ui.Avatar(otherAvatarUrl, otherName, size = 28.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+        }
         Column(
             Modifier
                 .widthIn(max = 300.dp)

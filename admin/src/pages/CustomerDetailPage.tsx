@@ -11,6 +11,7 @@ import { LedgerTable, WalletAdjustModal } from '@/components/Ledger';
 import { Money } from '@/components/Money';
 import { MapBase } from '@/components/MapBase';
 import { PageHeader } from '@/components/PageHeader';
+import { UserAvatar } from '@/components/UserAvatar';
 import { Empty, QueryState } from '@/components/QueryState';
 import { OrderStatusBadge, StatusBadge } from '@/components/StatusBadge';
 import { fmt, m } from '@/i18n';
@@ -33,6 +34,7 @@ export default function CustomerDetailPage() {
           <PageHeader
             title={
               <Group gap="sm">
+                <UserAvatar url={c.avatarUrl} name={c.name ?? c.phone} size={44} />
                 {c.name ?? c.phone} <StatusBadge value={c.status} />
               </Group>
             }

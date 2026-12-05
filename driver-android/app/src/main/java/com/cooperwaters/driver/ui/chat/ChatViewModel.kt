@@ -22,6 +22,7 @@ data class ChatUi(
     val loaded: Boolean = false,
     val shortCode: String = "",
     val otherName: String = "",
+    val otherAvatarUrl: String? = null,
     val open: Boolean = true,
     val messages: List<ChatMessage> = emptyList(),
     val draft: String = "",
@@ -54,6 +55,7 @@ class ChatViewModel(
                         loaded = true,
                         shortCode = r.value.shortCode,
                         otherName = r.value.otherName,
+                        otherAvatarUrl = r.value.otherAvatarUrl,
                         open = r.value.open,
                         messages = r.value.messages,
                     )

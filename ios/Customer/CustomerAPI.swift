@@ -7,6 +7,9 @@ struct CustomerAPI {
 
     func me() async throws -> CustomerProfile { try await api.get("customer/me") }
     func updateMe(name: String, email: String? = nil) async throws -> CustomerProfile { try await api.patch("customer/me", UpdateProfileRequest(name: name, email: email)) }
+    /// Profile picture (JPEG); returns the new link.
+    func setAvatar(_ jpeg: Data) async throws -> String? { try await api.uploadAvatar(path: "customer/me/avatar", jpeg: jpeg) }
+    func removeAvatar() async throws { try await api.delete("customer/me/avatar") }
     func config() async throws -> CustomerConfig { try await api.get("customer/config") }
 
     func locations() async throws -> [SavedLocation] { try await api.get("customer/locations") }

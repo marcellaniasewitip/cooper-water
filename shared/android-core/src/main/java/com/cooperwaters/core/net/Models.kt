@@ -135,6 +135,7 @@ data class Eta(
 @Serializable
 data class OrderDriver(
     val name: String = "",
+    val avatarUrl: String? = null,
     /** Only present while the order is trackable (ACCEPTED…ARRIVED). */
     val phone: String? = null,
     val ratingAvg: Double = 0.0,
@@ -145,6 +146,7 @@ data class OrderDriver(
 @Serializable
 data class OrderCustomer(
     val name: String = "",
+    val avatarUrl: String? = null,
     /** Only present while the job is active. */
     val phone: String? = null,
     /** On file for emailed receipts (driver view). */
@@ -225,6 +227,8 @@ data class CustomerProfile(
     val phone: String,
     val name: String? = null,
     val email: String? = null,
+    /** Profile picture (path on the API host), or null to show the initials. */
+    val avatarUrl: String? = null,
     val role: String? = null,
     val createdAt: String? = null,
 )
@@ -392,6 +396,8 @@ data class DriverProfile(
     val id: String,
     val name: String? = null,
     val phone: String = "",
+    /** Profile picture (path on the API host), or null to show the initials. */
+    val avatarUrl: String? = null,
     /** pending_docs | pending_approval | approved | rejected | suspended */
     val status: String,
     val rejectReason: String? = null,
@@ -666,6 +672,7 @@ data class ChatConversation(
     val orderId: String,
     val shortCode: String = "",
     val otherName: String = "",
+    val otherAvatarUrl: String? = null,
     /** Messages can still be sent (order active). */
     val open: Boolean = false,
     val lastMessage: ChatLastMessage? = null,
@@ -678,6 +685,7 @@ data class ChatThread(
     val orderId: String,
     val shortCode: String = "",
     val otherName: String = "",
+    val otherAvatarUrl: String? = null,
     val open: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
 )
@@ -758,3 +766,6 @@ data class DriverOrderPaymentRequest(
 
 @Serializable
 data class DriverOrderPaymentResult(val paymentMethod: String = "", val order: Order)
+
+@Serializable
+data class AvatarResult(val avatarUrl: String? = null)

@@ -1,3 +1,4 @@
+import { avatarPath } from '../users/avatar';
 import { Injectable } from '@nestjs/common';
 import { OrderStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,23 +26,24 @@ export class ChatService {
   private async participants(orderId: string, userId: string, role: ChatRole) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { driver: { include: { user: { select: { id: true, name: true } } } }, customer: { select: { id: true, name: true } } },
+      include: { driver: { include: { user: { select: { id: true, name: true, avatarKey: true } } } }, customer: { select: { id: true, name: true, avatarKey: true } } },
     });
     const isMine = order && (role === 'customer' ? order.customerId === userId : order.driver?.userId === userId);
     if (!order || !isMine) throw Errors.notFound('Order');
     if (!order.driver) throw Errors.conflict('chat_no_driver', 'You can chat once a driver has accepted the order');
     const other = role === 'customer' ? order.driver.user : order.customer;
-    return { order, otherUserId: other.id, otherName: other.name ?? (role === 'customer' ? 'Driver' : 'Customer') };
+    return { order, otherUserId: other.id, otherName: other.name ?? (role === 'customer' ? 'Driver' : 'Customer'), otherAvatarUrl: avatarPath(other) };
   }
 
   async messages(orderId: string, userId: string, role: ChatRole) {
-    const { order, otherName } = await this.participants(orderId, userId, role);
+    const { order, otherName, otherAvatarUrl } = await this.participants(orderId, userId, role);
     await this.prisma.chatMessage.updateMany({ where: { orderId, senderId: { not: userId }, readAt: null }, data: { readAt: new Date() } });
     const rows = await this.prisma.chatMessage.findMany({ where: { orderId }, orderBy: { createdAt: 'asc' }, take: 500 });
     return {
       orderId,
       shortCode: order.shortCode,
       otherName,
+      otherAvatarUrl,
       open: CHAT_OPEN.includes(order.status),
       messages: rows.map((m) => ({ id: m.id, body: m.body, mine: m.senderId === userId, senderRole: m.senderRole, createdAt: m.createdAt, readAt: m.readAt })),
     };
@@ -73,8 +75,8 @@ export class ChatService {
       orderBy: { updatedAt: 'desc' },
       take: 50,
       include: {
-        driver: { include: { user: { select: { name: true } } } },
-        customer: { select: { name: true } },
+        driver: { include: { user: { select: { id: true, name: true, avatarKey: true } } } },
+        customer: { select: { id: true, name: true, avatarKey: true } },
         messages: { orderBy: { createdAt: 'desc' }, take: 1 },
         _count: { select: { messages: { where: { senderId: { not: userId }, readAt: null } } } },
       },
@@ -85,6 +87,7 @@ export class ChatService {
         orderId: o.id,
         shortCode: o.shortCode,
         otherName: (role === 'customer' ? o.driver?.user?.name : o.customer?.name) ?? (role === 'customer' ? 'Driver' : 'Customer'),
+        otherAvatarUrl: avatarPath(role === 'customer' ? o.driver?.user : o.customer),
         open: CHAT_OPEN.includes(o.status),
         lastMessage: o.messages[0] ? { body: o.messages[0].body, mine: o.messages[0].senderId === userId, createdAt: o.messages[0].createdAt } : null,
         unread: o._count.messages,

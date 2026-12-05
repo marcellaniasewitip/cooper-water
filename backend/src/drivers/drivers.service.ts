@@ -1,3 +1,4 @@
+import { avatarPath } from '../users/avatar';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { DriverStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -66,6 +67,7 @@ export class DriversService implements OnModuleInit {
       id: d.id,
       name: d.user.name,
       phone: d.user.phone,
+      avatarUrl: avatarPath(d.user),
       status: d.status,
       rejectReason: d.rejectReason,
       online: d.online,
@@ -247,6 +249,7 @@ export class DriversService implements OnModuleInit {
       userId: d.userId,
       name: d.user.name,
       phone: d.user.phone,
+      avatarUrl: avatarPath(d.user),
       accountStatus: d.user.status,
       status: d.status,
       rejectReason: d.rejectReason,

@@ -1,3 +1,5 @@
+import { AvatarService } from './users/avatar.service';
+import { AvatarsController } from './users/avatars.controller';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -82,6 +84,7 @@ import { ReceiptService } from './orders/receipt.service';
   ],
   controllers: [
     HealthController,
+    AvatarsController,
     CustomerController,
     DriverController,
     WebhooksController,
@@ -113,6 +116,7 @@ import { ReceiptService } from './orders/receipt.service';
     DispatchService,
     OrdersService,
     CompaniesService,
+    AvatarService,
     PaymentsService,
     DriversService,
     CatalogueService,

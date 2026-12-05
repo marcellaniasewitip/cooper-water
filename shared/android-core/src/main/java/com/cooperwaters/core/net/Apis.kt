@@ -36,6 +36,13 @@ interface CustomerApi {
     @PATCH("customer/me")
     suspend fun updateMe(@Body body: UpdateProfileRequest): CustomerProfile
 
+    /** Profile picture: the JPEG bytes as the body. */
+    @PUT("customer/me/avatar")
+    suspend fun setAvatar(@Body body: okhttp3.RequestBody): AvatarResult
+
+    @DELETE("customer/me/avatar")
+    suspend fun removeAvatar(): AvatarResult
+
     @PUT("customer/me/push-token")
     suspend fun setPushToken(@Body body: PushTokenRequest): Response<Unit>
 
@@ -154,6 +161,13 @@ interface DriverApi {
 
     @PATCH("driver/me")
     suspend fun updateMe(@Body body: UpdateProfileRequest): DriverProfile
+
+    /** Profile picture: the JPEG bytes as the body. */
+    @PUT("driver/me/avatar")
+    suspend fun setAvatar(@Body body: okhttp3.RequestBody): AvatarResult
+
+    @DELETE("driver/me/avatar")
+    suspend fun removeAvatar(): AvatarResult
 
     @PUT("driver/me/push-token")
     suspend fun setPushToken(@Body body: PushTokenRequest): Response<Unit>

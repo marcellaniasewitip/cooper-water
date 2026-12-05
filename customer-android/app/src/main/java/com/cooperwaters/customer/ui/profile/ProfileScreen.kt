@@ -1,5 +1,14 @@
 package com.cooperwaters.customer.ui.profile
 
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import com.cooperwaters.core.android.ui.rememberProfilePhotoPicker
+import com.cooperwaters.core.android.ui.Avatar
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +70,9 @@ data class ProfileState(
     val phone: String = "",
     /** Optional, for emailed delivery receipts. */
     val email: String = "",
+    /** Profile picture, shown instead of the initials. */
+    val avatarUrl: String? = null,
+    val avatarBusy: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
     val error: UiText? = null,
@@ -75,7 +87,28 @@ class ProfileViewModel(private val api: CustomerApi, private val tokenStore: Tok
     init {
         viewModelScope.launch {
             (apiCall { api.me() } as? ApiResult.Success)?.value?.let { me ->
-                _state.update { s -> s.copy(name = if (s.name.isBlank()) me.name.orEmpty() else s.name, phone = me.phone, email = s.email.ifBlank { me.email.orEmpty() }) }
+                _state.update { s -> s.copy(name = if (s.name.isBlank()) me.name.orEmpty() else s.name, phone = me.phone, email = s.email.ifBlank { me.email.orEmpty() }, avatarUrl = me.avatarUrl) }
+            }
+        }
+    }
+
+    /** Upload a new profile picture (JPEG bytes from the photo picker). */
+    fun uploadAvatar(jpeg: ByteArray) {
+        _state.update { it.copy(avatarBusy = true, error = null) }
+        viewModelScope.launch {
+            when (val r = apiCall { api.setAvatar(jpeg.toRequestBody("image/jpeg".toMediaType())) }) {
+                is ApiResult.Success -> _state.update { it.copy(avatarBusy = false, avatarUrl = r.value.avatarUrl) }
+                is ApiResult.Failure -> _state.update { it.copy(avatarBusy = false, error = r.error.toUiText()) }
+            }
+        }
+    }
+
+    fun removeAvatar() {
+        _state.update { it.copy(avatarBusy = true, error = null) }
+        viewModelScope.launch {
+            when (val r = apiCall { api.removeAvatar() }) {
+                is ApiResult.Success -> _state.update { it.copy(avatarBusy = false, avatarUrl = null) }
+                is ApiResult.Failure -> _state.update { it.copy(avatarBusy = false, error = r.error.toUiText()) }
             }
         }
     }
@@ -131,15 +164,16 @@ fun ProfileScreen(
         ) {
             if (onboarding) Text(stringResource(R.string.profile_welcome_body), style = MaterialTheme.typography.bodyLarge)
             Card(Modifier.fillMaxWidth()) {
+                val pickPhoto = rememberProfilePhotoPicker(vm::uploadAvatar)
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                initials(state.name),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Avatar(
+                            state.avatarUrl,
+                            state.name,
+                            size = 72.dp,
+                            modifier = Modifier.clickable(enabled = !state.avatarBusy, onClick = pickPhoto).testTag("profile-avatar"),
+                        )
+                        if (state.avatarBusy) CircularProgressIndicator(Modifier.size(72.dp))
                     }
                     Spacer(Modifier.width(16.dp))
                     Column {
@@ -148,6 +182,17 @@ fun ProfileScreen(
                             Icon(Icons.Filled.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(state.phone, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row {
+                            TextButton(onClick = pickPhoto, enabled = !state.avatarBusy, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                                Text(stringResource(if (state.avatarUrl == null) R.string.profile_photo_add else R.string.profile_photo_change))
+                            }
+                            if (state.avatarUrl != null) {
+                                Spacer(Modifier.width(12.dp))
+                                TextButton(onClick = vm::removeAvatar, enabled = !state.avatarBusy, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                                    Text(stringResource(R.string.profile_photo_remove), color = MaterialTheme.colorScheme.error)
+                                }
+                            }
                         }
                     }
                 }
@@ -186,5 +231,3 @@ fun ProfileScreen(
     }
 }
 
-private fun initials(name: String): String =
-    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }

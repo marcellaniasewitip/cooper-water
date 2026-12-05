@@ -74,7 +74,10 @@ struct JobScreen: View {
                     }
                     CardBox {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(o.customer?.name ?? "Customer").font(.headline)
+                            HStack(spacing: 10) {
+                                AvatarView(url: o.customer?.avatarUrl, name: o.customer?.name ?? "Customer", size: 36)
+                                Text(o.customer?.name ?? "Customer").font(.headline)
+                            }
                             if let a = o.delivery?.address { Text(a) }
                             if let n = o.delivery?.notes, !n.isEmpty { Text("Landmark: \(n)").font(.caption).foregroundColor(.secondary) }
                             Text("\(o.quantity ?? 1) × \(o.package?.name ?? "") (\(o.package?.volumeLitres ?? 0) L)").font(.subheadline)

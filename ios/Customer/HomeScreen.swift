@@ -188,6 +188,7 @@ struct SideMenu: View {
     @EnvironmentObject var session: AppSession
     @EnvironmentObject var router: Router
     @Binding var open: Bool
+    @State private var avatarUrl: String?
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -195,8 +196,7 @@ struct SideMenu: View {
             VStack(alignment: .leading, spacing: 0) {
                 Button { go(.profile) } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: "person.fill").font(.system(size: 34)).foregroundColor(.cwBlue)
-                            .frame(width: 64, height: 64).background(Circle().fill(Color.white))
+                        AvatarView(url: avatarUrl, name: session.user?.name, size: 64, background: .white, foreground: .cwBlue)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(session.user?.name ?? "Profile").font(.headline).foregroundColor(.white)
                             Text(session.user?.phone ?? "").font(.subheadline).foregroundColor(.white.opacity(0.8))
@@ -231,6 +231,7 @@ struct SideMenu: View {
             .frame(maxHeight: .infinity)
             .background(Color.cwBlue.ignoresSafeArea())
         }
+        .task { avatarUrl = (try? await session.customer.me())?.avatarUrl }
     }
 
     private func item(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {

@@ -62,6 +62,7 @@ public final class APIClient {
         c.timeoutIntervalForResource = 90
         c.waitsForConnectivity = false
         session = URLSession(configuration: c)
+        AvatarConfig.baseURL = config.baseURL
     }
 
     var apiRoot: URL { config.baseURL.appendingPathComponent("api/v1") }
@@ -259,6 +260,27 @@ public final class APIClient {
         }
         guard let r = try? decoder.decode(DirectUploadResult.self, from: body) else { throw APIError(kind: .parse, status: status, code: "parse", serverMessage: nil) }
         return r.key
+    }
+
+    /// Upload a profile picture (JPEG bytes) to `customer/me/avatar` or `driver/me/avatar`; returns the new link.
+    public func uploadAvatar(path: String, jpeg: Data) async throws -> String? {
+        var req = URLRequest(url: apiRoot.appendingPathComponent(path))
+        req.httpMethod = "PUT"
+        req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        req.setValue(config.userAgent, forHTTPHeaderField: "User-Agent")
+        if let t = tokens.accessToken { req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
+        let (body, response): (Data, URLResponse)
+        do {
+            (body, response) = try await session.upload(for: req, from: jpeg)
+        } catch {
+            throw APIError.network()
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let env = try? decoder.decode(ErrorEnvelope.self, from: body)
+            throw APIError(kind: .http, status: status, code: env?.error.code ?? "upload_failed", serverMessage: env?.error.message)
+        }
+        return (try? decoder.decode(AvatarResult.self, from: body))?.avatarUrl
     }
 
     /// Socket.IO server URL (namespace `/realtime`).
