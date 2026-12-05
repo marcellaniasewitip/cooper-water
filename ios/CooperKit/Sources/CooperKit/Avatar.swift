@@ -1,7 +1,4 @@
-#if canImport(UIKit)
-import PhotosUI
-import SwiftUI
-import UIKit
+import Foundation
 
 /// Where `avatarUrl` paths (e.g. /api/v1/avatars/<id>?v=…) are loaded from; set by APIClient.
 public enum AvatarConfig {
@@ -20,6 +17,11 @@ public func initials(_ name: String?) -> String {
     let s = parts.compactMap { $0.first.map { String($0).uppercased() } }.joined()
     return s.isEmpty ? "?" : s
 }
+
+#if canImport(UIKit)
+import PhotosUI
+import SwiftUI
+import UIKit
 
 /// Round profile picture; shows the initials (e.g. "MA") while it loads or when there is none.
 public struct AvatarView: View {
